@@ -1,0 +1,19 @@
+[package]
+name = "fastzip"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+description = "Parallel ZIP packer with intra-file DEFLATE and ZIP64 support for Flasher Builder"
+
+[dependencies]
+crc32fast = "1.5"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+rayon = "1.12"
+sha2 = "0.11"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true

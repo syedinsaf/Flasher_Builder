@@ -33,7 +33,7 @@ class UpdateTests(unittest.TestCase):
         result = select_update(entries, '1.9.0', 'win32')
         self.assertEqual(result['version'], 'v1.10.0')
         self.assertEqual(result['asset'], ASSETS['win32'])
-        self.assertEqual(result['url'], 'https://github.com/koaaN/Flasher_Builder/releases/tag/v1.10.0')
+        self.assertEqual(result['url'], 'https://github.com/syedinsaf/Flasher_Builder/releases/tag/v1.10.0')
         self.assertEqual(select_update(entries, '1.9.0', 'linux')['version'], 'v2.0.0')
 
     def test_no_downgrades_or_incomplete_release_notifications(self):
@@ -51,7 +51,7 @@ class UpdateTests(unittest.TestCase):
                 self.assertEqual(check_for_updates(root, '1.0.2', 'linux')['version'], 'v1.1.0')
             command = run.call_args.args[0]
             self.assertEqual(command[0], str(cli))
-            self.assertIn('repos/koaaN/Flasher_Builder/releases?per_page=100', command)
+            self.assertIn('repos/syedinsaf/Flasher_Builder/releases?per_page=100', command)
             self.assertEqual(run.call_args.kwargs['timeout'], 20)
             self.assertEqual(run.call_args.kwargs['stdin'], subprocess.DEVNULL)
 

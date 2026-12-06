@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 
 from . import __version__
 
-REPOSITORY = 'koaaN/Flasher_Builder'
+REPOSITORY = 'syedinsaf/Flasher_Builder'
 ASSETS = {'linux': 'FlasherBuilder-linux-x86_64.tar.gz', 'win32': 'FlasherBuilder-windows-x86_64.zip'}
 
 

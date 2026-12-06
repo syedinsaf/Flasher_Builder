@@ -104,10 +104,9 @@ def main():
     checksums = directory / 'SHA256SUMS'
     checksums.write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in files), encoding='utf-8')
     files.append(checksums)
-    notes = '''- Added SuperHybrid support to OPPO Find X9 Ultra Super Flasher packages, with fastboot and recovery installation in the same ZIP. Recovery supports AERA touch prompts and volume keys.
-- Added step 4 for X9 Ultra: users must choose Yes or No to packing vulnerable ABL before building. Yes packs ABL 16.0.6 as abl.img; No keeps the OTA's ABL.
-- ABL 16.0.6 now downloads with bloat for every X9 Ultra region, using one shared verified GitHub attachment.
-- Fixed recovery size checks for large super partitions and added installer checks before writing images.
+    notes = '''- Added standalone Rust `fastzip` (0.1.0) parallel ZIP64 packer (`rayon` + `zlib-rs`) for multi-gigabyte flasher ZIP creation and SHA-256 verification, with automatic Python `zipfile` fallback.
+- Switched in-app update checks to `syedinsaf/Flasher_Builder` while retaining upstream `koaaN/Flasher_Builder` bloat asset compatibility.
+- Maintained by Syed Insaf, forked from Flasher Builder by Jonas Salo (`koaaN/Flasher_Builder`).
 
 Linux and Windows packages include validation receipts and SHA256SUMS. Extract the entire platform archive and run FlasherBuilder (Linux) or FlasherBuilder.exe (Windows).
 '''

@@ -6,13 +6,13 @@ Open **Documentation** in the sidebar to read this guide inside the app, with fo
 
 ## Linux and Windows releases
 
-Download the matching package from the repository's [Releases](https://github.com/koaaN/Flasher_Builder/releases):
+Download the matching package from this fork's [Releases](https://github.com/syedinsaf/Flasher_Builder/releases) (forked from [koaaN/Flasher_Builder](https://github.com/koaaN/Flasher_Builder) by Jonas Salo, maintained by Syed Insaf):
 
 - **Windows 10/11 x64:** extract `FlasherBuilder-windows-x86_64.zip` and run `FlasherBuilder.exe`.
 - **Linux x86-64:** extract `FlasherBuilder-linux-x86_64.tar.gz` and run `./FlasherBuilder`.
 
 Extract the whole archive and keep the worker and project folders beside the GUI.
-Both packages include Python, Qt, native otaripper **3.5.0** with remote streaming, lpmake, aria2c **1.37.0** and GitHub
+Both packages include Python, Qt, native otaripper **3.5.0** with remote streaming, fastzip **0.1.0**, lpmake, aria2c **1.37.0** and GitHub
 CLI (optional for private forks). Windows does not need WSL, Git Bash, or a separate Python installation.
 Linux requires curl and Qt runtime libraries; on Ubuntu/Debian:
 

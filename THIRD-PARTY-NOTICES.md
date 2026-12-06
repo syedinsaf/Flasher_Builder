@@ -8,6 +8,10 @@ force. No GitHub credentials are included in a package.
   Linux uses the static musl x86-64 build; Windows uses the MSVC x86-64 build.
   The full executable supports local extraction and selective remote HTTP streaming.
   License: `otaripper/LICENSE`.
+- **fastzip 0.1.0**, by Syed Insaf, Apache-2.0.
+  Standalone parallel ZIP64 packer (`rayon` + `zlib-rs`) bundled for fast archive
+  compression and SHA-256 verification. Source: `tools/fastzip/`.
+  License: `fastzip/LICENSE`.
 - **lpmake**, Android Open Source Project, Apache-2.0.
   The existing Linux executable is retained. Windows uses the x86-64 build from
   MIO-KITCHEN at commit `8a750226c75e30900f031e1aeae3317c06011371`:

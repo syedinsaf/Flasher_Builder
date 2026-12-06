@@ -111,6 +111,48 @@ class NativePipelineTests(unittest.TestCase):
                     self.assertEqual((z.getinfo(name).external_attr >> 16) & 0o777, 0o755)
                 self.assertEqual((z.getinfo('boot.img').external_attr >> 16) & 0o777, 0o644)
 
+    def test_fastzip_multichunk_compatibility_sha256_and_python_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); source = root/'files'; source.mkdir()
+            (source/'empty.txt').write_bytes(b'')
+            (source/'run.sh').write_bytes(b'#!/bin/sh\necho ok\n')
+            large_data = ((b'SPARSE_BLOCK_0123456789ABCDEF\n' * 68)[:2048]) * 2560 # ~5 MiB > 2 MiB chunk
+            (source/'super.img').write_bytes(large_data)
+            archive = root/'package.zip'; package(Worker(), source, archive)
+            with zipfile.ZipFile(archive) as z:
+                self.assertIsNone(z.testzip())
+                self.assertEqual(z.read('empty.txt'), b'')
+                self.assertEqual(z.read('super.img'), large_data)
+                info = z.getinfo('super.img')
+                self.assertEqual(info.flag_bits & 0x0008, 0) # No DATA_DESCRIPTOR_FLAG for linear streamers
+            with archive.open('rb') as f:
+                self.assertEqual(f.read(4), b'PK\x03\x04')
+                f.seek(6); flags = struct.unpack('<H', f.read(2))[0]
+                self.assertEqual(flags & 0x0008, 0)
+            sha_line = archive.with_suffix('.zip.sha256').read_text(encoding='utf-8').strip()
+            self.assertEqual(sha_line, f'{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}')
+
+            fallback = root/'fallback.zip'
+            with patch('flasher_builder.backend.tool', return_value=root/'missing-fastzip'):
+                package(Worker(), source, fallback)
+            with zipfile.ZipFile(fallback) as z:
+                self.assertIsNone(z.testzip())
+                self.assertEqual(z.read('super.img'), large_data)
+
+    def test_fastzip_cancellation_removes_partial_file(self):
+        fastzip = tool(ROOT, 'fastzip')
+        if not fastzip.is_file():
+            self.skipTest('fastzip binary not built for host')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); source = root/'files'; source.mkdir()
+            (source/'super.img').write_bytes(os.urandom(8 * 1024 * 1024))
+            cancel = root/'cancel'; cancel.touch()
+            archive = root/'cancelled.zip'
+            with self.assertRaises(Cancelled):
+                package(Worker(cancel), source, archive)
+            self.assertFalse(archive.exists())
+            self.assertFalse(archive.with_suffix('.zip.part').exists())
+
     @unittest.skipUnless(os.name == 'nt', 'Windows process cancellation')
     def test_windows_cancellation_stops_native_child(self):
         with tempfile.TemporaryDirectory() as tmp:

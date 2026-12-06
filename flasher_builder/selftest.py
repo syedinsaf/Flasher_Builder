@@ -173,6 +173,8 @@ def run_self_test(args):
     print(f'Self-test folder: {base}', flush=True)
     for directory in ('.github', 'build_scripts', 'scripts', 'otaripper', 'lpmake', 'build_tools_assets', 'Platform-Tools'):
         shutil.copytree(repo / directory, fixture / directory)
+    if (repo / 'fastzip').is_dir():
+        shutil.copytree(repo / 'fastzip', fixture / 'fastzip')
     for dev in ('13', '15', 'Ace6', 'Ace6T', 'NEO8', 'X9U'):
         shutil.copytree(repo / 'flasher_scripts' / dev, fixture / 'flasher_scripts' / dev)
         for region in ('GLO_BLOAT', 'EU_BLOAT', 'IN_BLOAT', 'NA_BLOAT', 'CN_BLOAT', 'OOS_BLOAT', 'COS_FILES_HERE'):

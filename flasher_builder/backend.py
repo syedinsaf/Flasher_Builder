@@ -184,6 +184,7 @@ class Worker:
                         print(redact_output(line), end='', flush=True)
                 except queue.Empty:
                     pass
+            self.check()
             if proc.wait():
                 raise BuildError(f'{Path(str(args[0])).name} failed (exit {proc.returncode}). See the log above.')
         finally:
@@ -284,7 +285,7 @@ def normalize_assets(repo, target, dev, template):
             p.chmod(p.stat().st_mode | 0o111)
 
 
-def package(worker, result, dest):
+def _package_python(worker, result, dest):
     partial = dest.with_suffix('.zip.part')
     print('Compressing final ZIP…', flush=True)
     with zipfile.ZipFile(partial, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=3, allowZip64=True) as z:
@@ -321,6 +322,18 @@ def package(worker, result, dest):
             digest.update(chunk)
     partial.replace(dest)
     dest.with_suffix('.zip.sha256').write_text(f'{digest.hexdigest()}  {dest.name}\n', encoding='utf-8')
+
+
+def package(worker, result, dest):
+    fastzip = tool(ROOT, 'fastzip')
+    if fastzip.is_file():
+        print('Compressing final ZIP…', flush=True)
+        command = [fastzip, result, dest, '--level', '3']
+        if worker.cancel:
+            command += ['--cancel', worker.cancel]
+        worker.run(command)
+        return
+    _package_python(worker, result, dest)
 
 
 def require_local_bloat(args, repo, dev):

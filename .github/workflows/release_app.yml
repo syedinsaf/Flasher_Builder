@@ -63,6 +63,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libegl1 libopengl0 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1
       - name: Fetch pinned native tools
         run: python scripts/fetch_tools.py --platform all
+      - name: Build native fastzip packer
+        run: |
+          cargo build --release --manifest-path tools/fastzip/Cargo.toml
+          mkdir -p fastzip
+          if [ "${{ matrix.platform }}" = "windows" ]; then
+            cp tools/fastzip/target/release/fastzip.exe fastzip/fastzip.exe
+          else
+            cp tools/fastzip/target/release/fastzip fastzip/fastzip
+            chmod +x fastzip/fastzip
+          fi
       - name: Run regression tests
         timeout-minutes: 5
         run: python -m unittest discover -s tests -v

@@ -12,7 +12,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DIRECTORIES = ('.github', 'docs', 'flasher_builder', 'build_scripts', 'scripts', 'build_tools_assets',
-               'Platform-Tools', 'bloat', 'flasher_scripts', 'lpmake', 'otaripper', 'tests', 'tools')
+               'Platform-Tools', 'bloat', 'fastzip', 'flasher_scripts', 'lpmake', 'otaripper', 'tests', 'tools')
 FILES = ('requirements.txt', 'README.md', 'THIRD-PARTY-NOTICES.md', 'flasher-builder.py', 'flasher-worker.py', 'start-linux.sh', 'start-windows.bat')
 
 
@@ -24,7 +24,7 @@ def copy_project(destination):
             shutil.copy2(ROOT / 'bloat/assets-manifest.json', destination / 'bloat/assets-manifest.json')
         else:
             shutil.copytree(ROOT / name, destination / name,
-                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'target'))
     for name in FILES:
         shutil.copy2(ROOT / name, destination / name)
 
@@ -51,7 +51,7 @@ def main():
         print(f'Created {source_zip}', flush=True)
         if args.native:
             suffix = '.exe' if sys.platform == 'win32' else ''
-            for name in ('otaripper', 'lpmake'):
+            for name in ('otaripper', 'lpmake', 'fastzip'):
                 other = project / name / (name if suffix else name + '.exe')
                 other.unlink(missing_ok=True)
             (project / 'tools/github' / ('gh' if suffix else 'gh.exe')).unlink(missing_ok=True)

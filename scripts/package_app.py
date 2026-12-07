@@ -59,11 +59,21 @@ def main():
             if not suffix:
                 (project / 'lpmake/cygwin1.dll').unlink(missing_ok=True)
                 shutil.rmtree(project / 'lpmake/sources', ignore_errors=True)
-            for name, entry, windowed in [('FlasherBuilderWorker', 'flasher-worker.py', False), ('FlasherBuilder', 'flasher-builder.py', True)]:
-                subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onefile',
-                            '--windowed' if windowed else '--console', '--exclude-module', 'PyQt6', '--exclude-module', 'PyQt5', '--exclude-module', 'PySide2', '--name', name, '--distpath', str(project),
-                            '--workpath', str(temp / 'work'), '--specpath', str(temp),
-                            str(ROOT / entry)], cwd=ROOT, check=True)
+            worker_name = 'FlasherBuilderWorker' + suffix
+            rust_worker = ROOT / 'tools/flasher-worker/target/release' / worker_name
+            if not rust_worker.is_file():
+                subprocess.run(
+                    ['cargo', 'build', '--release', '--manifest-path', str(ROOT / 'tools/flasher-worker/Cargo.toml')],
+                    cwd=ROOT,
+                    check=True,
+                )
+            shutil.copy2(rust_worker, project / worker_name)
+            if sys.platform != 'win32':
+                (project / worker_name).chmod(0o755)
+            subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onefile',
+                        '--windowed', '--exclude-module', 'PyQt6', '--exclude-module', 'PyQt5', '--exclude-module', 'PySide2', '--name', 'FlasherBuilder', '--distpath', str(project),
+                        '--workpath', str(temp / 'work'), '--specpath', str(temp),
+                        str(ROOT / 'flasher-builder.py')], cwd=ROOT, check=True)
             if sys.platform == 'win32':
                 destination = dist / 'FlasherBuilder-windows-x86_64.zip'
                 make_zip(project, destination)

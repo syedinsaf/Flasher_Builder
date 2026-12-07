@@ -153,6 +153,44 @@ class NativePipelineTests(unittest.TestCase):
             self.assertFalse(archive.exists())
             self.assertFalse(archive.with_suffix('.zip.part').exists())
 
+    def test_rust_worker_cli_check_avb_and_materialize_parity(self):
+        suffix = '.exe' if sys.platform == 'win32' else ''
+        rust_worker = ROOT / 'tools/flasher-worker/target/release' / ('FlasherBuilderWorker' + suffix)
+        if not rust_worker.is_file():
+            self.skipTest('Rust FlasherBuilderWorker binary not built')
+        check = subprocess.run([str(rust_worker), '--repo', str(ROOT), '--check'], capture_output=True, text=True)
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+        self.assertIn('supported workflow combinations', check.stdout)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            vb = root / 'vbmeta.img'
+            vb_patched = root / 'vbmeta_patched.img'
+            r1 = subprocess.run([str(rust_worker), '--helper', 'avbtool', 'make_vbmeta_image',
+                                 '--output', str(vb), '--padding_size', '4096'], capture_output=True, text=True)
+            self.assertEqual(r1.returncode, 0, r1.stderr)
+            self.assertEqual(vb.stat().st_size, 4096)
+            r2 = subprocess.run([str(rust_worker), '--helper', 'avbtool', 'make_vbmeta_image',
+                                 '--output', str(vb_patched), '--include_descriptors_from_image', str(vb),
+                                 '--flags', '3', '--rollback_index', '0'], capture_output=True, text=True)
+            self.assertEqual(r2.returncode, 0, r2.stderr)
+            self.assertEqual(struct.unpack_from('>I', vb_patched.read_bytes(), 116)[0], 3)
+
+            repo = root / 'repo'; (repo / 'bloat/13/CN_BLOAT').mkdir(parents=True)
+            raw = b'RUST MATERIALIZE TEST\0' * 128
+            raw_sha = hashlib.sha256(raw).hexdigest()
+            manifest = dict(schema_version=1, repository='owner/repo', tag='t',
+                            assets={raw_sha: dict(asset_id=1, asset_name='test.img', encoding='identity',
+                                                   bytes=len(raw), raw_bytes=len(raw), sha256=raw_sha, raw_sha256=raw_sha)},
+                            files={'bloat/13/CN_BLOAT/my_preload.img': raw_sha})
+            (repo / 'bloat/assets-manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
+            (repo / 'bloat/13/CN_BLOAT/my_preload.img').write_bytes(raw)
+            chk = subprocess.run([str(rust_worker), '--helper', 'materialize', '--root', str(repo),
+                                  '--cache', str(root / 'cache'), '--check-only',
+                                  '--device', '13', '--kind', 'Super Flasher', '--region', 'CN'],
+                                 capture_output=True, text=True)
+            self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
+            self.assertIn('Local bloat files verified: 1', chk.stdout)
+
     @unittest.skipUnless(os.name == 'nt', 'Windows process cancellation')
     def test_windows_cancellation_stops_native_child(self):
         with tempfile.TemporaryDirectory() as tmp:

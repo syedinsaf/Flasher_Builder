@@ -356,6 +356,17 @@ pub fn extract(
         args.push(String::from("8"));
     }
     let otaripper = tool_path(assets, "otaripper");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(meta) = fs::metadata(&otaripper) {
+            let mut perms = meta.permissions();
+            if perms.mode() & 0o111 == 0 {
+                perms.set_mode(perms.mode() | 0o111);
+                let _ = fs::set_permissions(&otaripper, perms);
+            }
+        }
+    }
     let parent = directory.parent().unwrap_or(directory);
     run_command(&otaripper, &args, Some(parent), &[], cancel, logger)?;
 

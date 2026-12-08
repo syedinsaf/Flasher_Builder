@@ -132,12 +132,13 @@ jobs:
           git commit -m "Update otaripper to $TARGET_TAG"
           git push --force origin "$BRANCH"
           TITLE="Update otaripper to $TARGET_TAG"
-          BODY="Automated weekly update from [syedinsaf/otaripper](https://github.com/syedinsaf/otaripper/releases/tag/$TARGET_TAG) to **$TARGET_VERSION**.
-
-- Updated \`otaripper/otaripper\` and \`otaripper/otaripper.exe\`
-- Re-pinned URLs and SHA-256 digests in \`tools/dependencies.json\`
-- Updated version references in \`THIRD-PARTY-NOTICES.md\` and \`README.md\`
-- Passed Linux & Windows \`unittest\` suites and \`flasher-worker.py --self-test\`"
+          BODY=$(printf '%s\n' \
+            "Automated weekly update from [syedinsaf/otaripper](https://github.com/syedinsaf/otaripper/releases/tag/$TARGET_TAG) to **$TARGET_VERSION**." \
+            "" \
+            "- Updated \`otaripper/otaripper\` and \`otaripper/otaripper.exe\`" \
+            "- Re-pinned URLs and SHA-256 digests in \`tools/dependencies.json\`" \
+            "- Updated version references in \`THIRD-PARTY-NOTICES.md\` and \`README.md\`" \
+            "- Passed Linux & Windows \`unittest\` suites and \`flasher-worker.py --self-test\`")
           EXISTING=$(gh pr list --head "$BRANCH" --base "$BASE_BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$EXISTING" ]; then
             gh pr edit "$EXISTING" --title "$TITLE" --body "$BODY"

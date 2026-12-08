@@ -216,6 +216,8 @@ pub fn copy_chunked(src: &Path, dst: &Path, cancel: &CancelToken) -> Result<()> 
         writer.write_all(&buf[..n])?;
     }
     writer.flush()?;
+    drop(writer);
+    let _ = fs::set_permissions(dst, fs::metadata(src)?.permissions());
     Ok(())
 }
 

@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release version (v1.0.0)
+        description: Release version (v1.0.15 or v1.0.15-iced.1)
         required: true
-        default: v1.0.15
+        default: v1.0.15-iced.1
 permissions:
   contents: read
 concurrency:
@@ -24,7 +24,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
-          python3 -c 'import os; from flasher_builder import __version__; assert "v" + __version__ == os.environ["RELEASE_TAG"], "Release tag must match the app version"'
+          python3 -c 'import os; from flasher_builder import __version__; base = os.environ["RELEASE_TAG"].removeprefix("v").split("-", 1)[0]; assert base == __version__, "Release tag base version must match the app version"'
           python3 scripts/publish_app_release.py --prepare --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT"
   build:
     needs: prepare
@@ -53,6 +53,7 @@ jobs:
       PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

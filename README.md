@@ -12,7 +12,7 @@ Download the matching package from this fork's [Releases](https://github.com/sye
 - **Linux x86-64:** extract `FlasherBuilder-linux-x86_64.tar.gz` and run `./FlasherBuilder`.
 
 Extract the whole archive and keep the worker and project folders beside the GUI.
-Both packages include Python, Qt, native otaripper **3.5.0** with remote streaming, fastzip **0.1.0**, lpmake, aria2c **1.37.0** and GitHub
+Both packages include Python, Qt, the native Rust **FlasherBuilderWorker 1.0.0**, native otaripper **3.5.0** with remote streaming, **fastzip 0.1.0**, lpmake, aria2c **1.37.0** and GitHub
 CLI (optional for private forks). Windows does not need WSL, Git Bash, or a separate Python installation.
 Linux requires curl and Qt runtime libraries; on Ubuntu/Debian:
 
@@ -36,17 +36,20 @@ Test packages contain synthetic data and must never be flashed.
 
 ## Running from source
 
-Install Python 3.10 or newer and run these commands from the project folder:
+Install Python 3.10 or newer (plus the Rust toolchain if building native `fastzip` and `FlasherBuilderWorker`) and run these commands from the project folder:
 
 ```sh
 python -m pip install -r requirements.txt
 python scripts/fetch_tools.py --platform all
+cargo build --release --manifest-path tools/fastzip/Cargo.toml
+cargo build --release --manifest-path tools/flasher-worker/Cargo.toml
 python flasher-builder.py
 ```
 
 On Windows, `py -3` can replace `python`. On Linux, use `python3`. The source
-launchers `start-linux.sh` and `start-windows.bat` are also provided. Paths and
-URLs are passed as argument arrays, without shell interpolation.
+launchers `start-linux.sh` and `start-windows.bat` are also provided (the GUI uses
+`FlasherBuilderWorker` when built and falls back to Python `flasher-worker.py` in
+source checkouts). Paths and URLs are passed as argument arrays, without shell interpolation.
 
 ## Building a package
 
@@ -137,6 +140,8 @@ artifacts.
 Command-line checks:
 
 ```sh
+cargo test --manifest-path tools/fastzip/Cargo.toml
+cargo test --manifest-path tools/flasher-worker/Cargo.toml
 python3 -m unittest discover -s tests -v
 QT_QPA_PLATFORM=offscreen python3 flasher-builder.py --smoke-test --test-output /tmp/flasher-qt-test
 python3 flasher_builder/backend.py --check
@@ -163,34 +168,39 @@ The setup form fits without scrolling, including supported target/base OTA selec
 
 The app checks for newer stable app releases in the background on startup. When an update is available, an **Update v…** button appears in the sidebar and opens the release download page. **Environment → Check for updates** checks again manually and displays your installed version. Public update checks work without a login; connection problems appear in Environment and do not block builds. Checks ignore bloat releases, drafts, prereleases and releases missing your platform's package. Extract the new package to update; automatic installation is not performed.
 
-The UI uses PySide6 (Qt 6). The build worker uses Python's standard library. Build history, environment checks, task logs and package summaries are built into the desktop interface. Create a portable source ZIP with:
+On `main`, the desktop UI uses PySide6 (Qt 6) and drives the native Rust build worker (`FlasherBuilderWorker`, `tools/flasher-worker/`) with `fastzip` (`tools/fastzip/`) embedded directly. Build history, environment checks, task logs and package summaries are built into the desktop interface. (An experimental pure-Rust **Iced** desktop GUI is also maintained separately on the `feat/iced-ui` branch.) Create a portable source ZIP with:
 
 ```sh
 python3 scripts/fetch_tools.py --platform all
 python3 scripts/package_app.py
 ```
 
-To also create a native executable distribution, run on the target OS:
+To also create a native executable distribution, install Rust (`cargo`) and run on the target OS:
 
 ```sh
 python3 -m pip install -r requirements.txt pyinstaller
 python3 scripts/fetch_tools.py --platform all
+cargo build --release --manifest-path tools/fastzip/Cargo.toml
+cargo build --release --manifest-path tools/flasher-worker/Cargo.toml
 python3 scripts/package_app.py --native
 ```
 
-On Windows, use `py -3` instead of `python3`. Native packages include project assets and a separate bundled console worker; do not distribute the executable by itself. Windows executables must be built on Windows. The Linux executable's glibc requirements depend on its build host.
+On Windows, use `py -3` instead of `python3`. Native packages include project assets, `FlasherBuilder`, and the bundled Rust worker (`FlasherBuilderWorker`); do not distribute the executable by itself. Windows executables must be built on Windows. The Linux executable's glibc requirements depend on its build host.
 
 
 The **Native desktop releases** GitHub Actions workflow builds on Ubuntu 22.04
-and Windows Server 2022, runs regression tests, exercises real native tools, then
-runs the extracted GUI's frozen pipeline self-test. It publishes both platform
-archives, a source ZIP, validation receipts and SHA256SUMS only after both jobs
-pass. Dispatch it with a new version such as `v1.0.0`.
+and Windows Server 2022, compiles native Rust `fastzip` and `FlasherBuilderWorker`,
+runs regression tests, exercises real native tools, then runs the extracted GUI's
+frozen pipeline self-test. It publishes both platform archives, a source ZIP,
+validation receipts and SHA256SUMS only after both jobs pass. Dispatch it with a
+new version such as `v1.0.0`.
 
-The desktop pipeline stages files, selects partitions and constructs lpmake
-arguments in Python. The original shell scripts remain for the separate firmware
-GitHub Actions workflow. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for
-tool origins, versions and licenses.
+In packaged builds, the native Rust worker (`tools/flasher-worker/`) stages files,
+verifies/streams remote OTAs, generates AVB vbmeta images, selects partitions,
+constructs `lpmake` arguments, and packs ZIPs with `fastzip` directly without Python.
+The `flasher_builder/` Python modules remain for source checkouts and automated tests,
+and the original shell scripts remain for the separate firmware GitHub Actions workflow.
+See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for tool origins, versions and licenses.
 
 
 **Delete bloat** removes the image files required by the current selection and their unused download-cache copies from the selected bloat folder. A confirmation lists the device, region, folder and exact image paths. Other files remain in place; cache objects shared with another locally stored image are preserved. Deleting required files disables building until **Download bloat** restores them; OTA selection stays available. Delete/recheck controls are disabled during builds and downloads.

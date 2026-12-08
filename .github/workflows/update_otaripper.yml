@@ -2,7 +2,7 @@ name: Update otaripper weekly
 
 on:
   schedule:
-    # Every Sunday at 06:00 UTC
+    # Every Sunday at 06:00 UTC (runs on default branch; updates main and feat/iced-ui)
     - cron: '0 6 * * 0'
   workflow_dispatch:
     inputs:
@@ -19,53 +19,123 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check-and-test-linux:
+  detect:
     runs-on: ubuntu-22.04
     outputs:
-      updated: ${{ steps.update.outputs.updated }}
-      tag: ${{ steps.update.outputs.tag }}
-      version: ${{ steps.update.outputs.version }}
+      has_updates: ${{ steps.check.outputs.has_updates }}
+      branches: ${{ steps.check.outputs.branches }}
+      tag: ${{ steps.check.outputs.tag }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check latest otaripper release against target branches
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from urllib.request import Request, urlopen
+
+          target_tag = os.environ.get('TARGET_TAG', '').strip()
+          ref_name = os.environ.get('REF_NAME', 'main').strip()
+          endpoint = f'releases/tags/{target_tag}' if target_tag else 'releases/latest'
+          headers = {
+              'User-Agent': 'FlasherBuilder-otaripper-updater',
+              'Accept': 'application/vnd.github+json',
+          }
+          token = os.environ.get('GH_TOKEN')
+          if token:
+              headers['Authorization'] = f'Bearer {token}'
+          with urlopen(Request(f'https://api.github.com/repos/syedinsaf/otaripper/{endpoint}', headers=headers), timeout=60) as resp:
+              release = json.loads(resp.read().decode('utf-8'))
+          tag = release['tag_name']
+          version = tag.removeprefix('v')
+
+          candidates = ['main', 'feat/iced-ui'] if ref_name == 'main' else [ref_name]
+          outdated = []
+          for branch in candidates:
+              if subprocess.run(['git', 'fetch', '--depth=1', 'origin', branch], capture_output=True).returncode != 0:
+                  continue
+              raw = subprocess.check_output(['git', 'show', f'origin/{branch}:tools/dependencies.json'], text=True)
+              deps = json.loads(raw)
+              pinned = {
+                  re.search(r'/releases/download/(v[^/]+)/', d['url']).group(1)
+                  for d in deps
+                  if d.get('path', '').startswith('otaripper/') and re.search(r'/releases/download/(v[^/]+)/', d.get('url', ''))
+              }
+              if pinned != {tag}:
+                  outdated.append(branch)
+                  print(f'{branch}: update needed ({sorted(pinned)} -> {tag})')
+              else:
+                  print(f'{branch}: already at {tag}')
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+              f.write(f"has_updates={'true' if outdated else 'false'}\n")
+              f.write(f'branches={json.dumps(outdated)}\n')
+              f.write(f'tag={tag}\n')
+              f.write(f'version={version}\n')
+          PY
+
+  test-linux:
+    needs: detect
+    if: needs.detect.outputs.has_updates == 'true'
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.detect.outputs.branches) }}
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check for new syedinsaf/otaripper release and apply locally
-        id: update
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.branch == 'feat/iced-ui'
+      - name: Apply candidate otaripper release
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_TAG: ${{ inputs.tag }}
-        run: |
-          if [ -n "$TARGET_TAG" ]; then
-            python scripts/update_otaripper.py --tag "$TARGET_TAG"
-          else
-            python scripts/update_otaripper.py
-          fi
+          TARGET_TAG: ${{ needs.detect.outputs.tag }}
+        run: python scripts/update_otaripper.py --tag "$TARGET_TAG"
       - name: Install GUI and test dependencies
-        if: steps.update.outputs.updated == 'true'
         run: python -m pip install -r requirements.txt
       - name: Install Qt runtime libraries on Linux
-        if: steps.update.outputs.updated == 'true'
         run: sudo apt-get update && sudo apt-get install -y libegl1 libopengl0 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1
       - name: Fetch pinned helper tools
-        if: steps.update.outputs.updated == 'true'
         run: python scripts/fetch_tools.py --platform linux
       - name: Verify otaripper version and run unit tests (Linux)
-        if: steps.update.outputs.updated == 'true'
         run: |
           ./otaripper/otaripper --version
           python -m unittest discover -s tests -v
+          if [ -f tools/flasher-gui/Cargo.toml ]; then
+            cargo test --manifest-path tools/flasher-gui/Cargo.toml
+          fi
       - name: Run end-to-end self-test (Linux)
-        if: steps.update.outputs.updated == 'true'
         run: python flasher-worker.py --self-test --output runner-tests
 
   test-windows:
-    needs: check-and-test-linux
-    if: needs.check-and-test-linux.outputs.updated == 'true'
+    needs: [detect, test-linux]
+    if: needs.detect.outputs.has_updates == 'true'
     runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.detect.outputs.branches) }}
     defaults:
       run:
         shell: bash
@@ -75,13 +145,17 @@ jobs:
       PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.branch == 'feat/iced-ui'
       - name: Apply candidate otaripper release
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_TAG: ${{ needs.check-and-test-linux.outputs.tag }}
+          TARGET_TAG: ${{ needs.detect.outputs.tag }}
         run: python scripts/update_otaripper.py --tag "$TARGET_TAG"
       - name: Install GUI and test dependencies
         run: python -m pip install -r requirements.txt
@@ -91,19 +165,27 @@ jobs:
         run: |
           ./otaripper/otaripper.exe --version
           python -m unittest discover -s tests -v
+          if [ -f tools/flasher-gui/Cargo.toml ]; then
+            cargo test --manifest-path tools/flasher-gui/Cargo.toml
+          fi
       - name: Run end-to-end self-test (Windows)
         run: python flasher-worker.py --self-test --output runner-tests
 
   open-pr:
-    needs: [check-and-test-linux, test-windows]
-    if: needs.check-and-test-linux.outputs.updated == 'true'
+    needs: [detect, test-linux, test-windows]
+    if: needs.detect.outputs.has_updates == 'true'
     runs-on: ubuntu-22.04
     permissions:
       contents: write
       pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.detect.outputs.branches) }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ matrix.branch }}
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -111,29 +193,33 @@ jobs:
       - name: Apply verified otaripper release
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_TAG: ${{ needs.check-and-test-linux.outputs.tag }}
+          TARGET_TAG: ${{ needs.detect.outputs.tag }}
         run: python scripts/update_otaripper.py --tag "$TARGET_TAG"
       - name: Push branch and open or update PR
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_TAG: ${{ needs.check-and-test-linux.outputs.tag }}
-          TARGET_VERSION: ${{ needs.check-and-test-linux.outputs.version }}
-          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          TARGET_TAG: ${{ needs.detect.outputs.tag }}
+          TARGET_VERSION: ${{ needs.detect.outputs.version }}
+          BASE_BRANCH: ${{ matrix.branch }}
         run: |
-          BRANCH="chore/update-otaripper"
+          if [ "$BASE_BRANCH" = "main" ]; then
+            BRANCH="chore/update-otaripper"
+          else
+            BRANCH="chore/update-otaripper-${BASE_BRANCH//\//-}"
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
           git add otaripper/otaripper otaripper/otaripper.exe tools/dependencies.json THIRD-PARTY-NOTICES.md README.md
           if git diff --cached --quiet; then
-            echo "No changes to commit."
+            echo "No changes to commit for $BASE_BRANCH."
             exit 0
           fi
-          git commit -m "Update otaripper to $TARGET_TAG"
+          git commit -m "Update otaripper to $TARGET_TAG ($BASE_BRANCH)"
           git push --force origin "$BRANCH"
-          TITLE="Update otaripper to $TARGET_TAG"
+          TITLE="Update otaripper to $TARGET_TAG ($BASE_BRANCH)"
           BODY=$(printf '%s\n' \
-            "Automated weekly update from [syedinsaf/otaripper](https://github.com/syedinsaf/otaripper/releases/tag/$TARGET_TAG) to **$TARGET_VERSION**." \
+            "Automated weekly update for \`$BASE_BRANCH\` from [syedinsaf/otaripper](https://github.com/syedinsaf/otaripper/releases/tag/$TARGET_TAG) to **$TARGET_VERSION**." \
             "" \
             "- Updated \`otaripper/otaripper\` and \`otaripper/otaripper.exe\`" \
             "- Re-pinned URLs and SHA-256 digests in \`tools/dependencies.json\`" \

@@ -1,28 +1,14 @@
-mod avb;
-mod backend;
-mod bloat;
-mod error;
-mod http;
-mod layout;
-mod ota_catalog;
-mod payload;
-mod pipeline;
-mod remote_zip;
-mod selftest;
-#[cfg(test)]
-mod tests;
-mod updates;
-mod zip_read;
-
 use std::env;
 use std::path::{Path, PathBuf};
 use std::process;
 
-use backend::{WorkerArgs, build, check_environment, download_bloat, download_ota};
-use error::{Logger, WorkerError};
-use http::init_tls_and_encoding;
-use layout::Catalog;
-use selftest::run_self_test;
+use flasher_worker::avb;
+use flasher_worker::backend::{WorkerArgs, build, check_environment, download_bloat, download_ota};
+use flasher_worker::bloat;
+use flasher_worker::error::{self, Logger, WorkerError};
+use flasher_worker::http::init_tls_and_encoding;
+use flasher_worker::layout::Catalog;
+use flasher_worker::selftest::run_self_test;
 
 fn resolve_root() -> PathBuf {
     if let Ok(exe) = env::current_exe()

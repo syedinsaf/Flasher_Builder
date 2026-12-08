@@ -49,6 +49,12 @@ force. No GitHub credentials are included in a package.
 - **avbtool and Android platform tools** retain their existing upstream licenses.
   avbtool is from AOSP, Apache-2.0; platform-tool license notices are bundled in
   `Platform-Tools` where provided by the original project.
+- **Iced 0.14**, Héctor Ramón Jiménez and contributors, MIT.
+  https://github.com/iced-rs/iced
+- **Inter 4.1**, Rasmus Andersson, SIL Open Font License 1.1.
+  https://github.com/rsms/inter (bundled in `tools/flasher-gui/assets/fonts/`).
+- **JetBrains Mono 2.304**, JetBrains s.r.o., SIL Open Font License 1.1.
+  https://github.com/JetBrains/JetBrainsMono (bundled in `tools/flasher-gui/assets/fonts/`).
 
 `tools/dependencies.json` pins archive and executable SHA-256 hashes and download
 origins. `scripts/fetch_tools.py` verifies every newly downloaded dependency.

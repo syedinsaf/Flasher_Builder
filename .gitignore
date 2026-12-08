@@ -28,3 +28,4 @@ bloat/.cancel-*
 /tools/aria2/sources/*.tar.*
 /tools/fastzip/target/
 /tools/flasher-worker/target/
+/tools/flasher-gui/target/

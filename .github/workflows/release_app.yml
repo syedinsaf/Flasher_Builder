@@ -63,10 +63,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libegl1 libopengl0 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1
       - name: Fetch pinned native tools
         run: python scripts/fetch_tools.py --platform all
-      - name: Build native fastzip and worker binaries
+      - name: Build native fastzip, worker and GUI binaries
         run: |
           cargo build --release --manifest-path tools/fastzip/Cargo.toml
           cargo build --release --manifest-path tools/flasher-worker/Cargo.toml
+          cargo build --release --manifest-path tools/flasher-gui/Cargo.toml
           mkdir -p fastzip
           if [ "${{ matrix.platform }}" = "windows" ]; then
             cp tools/fastzip/target/release/fastzip.exe fastzip/fastzip.exe

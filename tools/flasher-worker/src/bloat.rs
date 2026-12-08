@@ -489,6 +489,41 @@ pub fn materialize(
     Ok(paths)
 }
 
+pub struct BloatScanStatus {
+    pub total: usize,
+    pub downloaded: usize,
+    pub bytes: u64,
+    pub ready: bool,
+}
+
+pub fn inspect_downloads_detailed(
+    manifest: &BloatManifest,
+    destination: &Path,
+    device: &str,
+    kind: &str,
+    region: &str,
+    cancel: &CancelToken,
+) -> Result<BloatScanStatus> {
+    let paths = selected_paths(manifest, device, kind, region, false)?;
+    let mut count = 0usize;
+    let mut total_bytes = 0u64;
+    for relative in &paths {
+        cancel.check()?;
+        let asset = &manifest.assets[&manifest.files[relative]];
+        total_bytes = total_bytes.saturating_add(asset.raw_bytes);
+        let path = destination.join(rel_from_bloat(relative)?);
+        if matches_file(&path, asset.raw_bytes, &asset.raw_sha256, cancel)? {
+            count += 1;
+        }
+    }
+    Ok(BloatScanStatus {
+        total: paths.len(),
+        downloaded: count,
+        bytes: total_bytes,
+        ready: !paths.is_empty() && count == paths.len(),
+    })
+}
+
 pub fn inspect_downloads(
     manifest: &BloatManifest,
     destination: &Path,
@@ -497,17 +532,8 @@ pub fn inspect_downloads(
     region: &str,
     cancel: &CancelToken,
 ) -> Result<(usize, usize)> {
-    let paths = selected_paths(manifest, device, kind, region, false)?;
-    let mut count = 0usize;
-    for relative in &paths {
-        cancel.check()?;
-        let asset = &manifest.assets[&manifest.files[relative]];
-        let path = destination.join(rel_from_bloat(relative)?);
-        if matches_file(&path, asset.raw_bytes, &asset.raw_sha256, cancel)? {
-            count += 1;
-        }
-    }
-    Ok((count, paths.len()))
+    let status = inspect_downloads_detailed(manifest, destination, device, kind, region, cancel)?;
+    Ok((status.downloaded, status.total))
 }
 
 pub fn run_materialize_cli(project_root: &Path, args: &[String]) -> i32 {

@@ -37,8 +37,10 @@ pub fn tool_path(root: &Path, name: &str) -> PathBuf {
 pub struct Catalog {
     pub root: PathBuf,
     pub devices: HashMap<String, String>,
+    pub device_order: Vec<String>,
     pub region_sizes: HashMap<String, (u64, u64)>,
     pub builders: HashMap<(String, String, String), String>,
+    pub builder_order: Vec<(String, String, String)>,
 }
 
 impl Catalog {
@@ -53,8 +55,14 @@ impl Catalog {
 
         let kv_re = Regex::new(r#"\["([^"]+)"\]="([^"]+)""#).unwrap();
         let mut devices = HashMap::new();
+        let mut device_order = Vec::new();
         for caps in kv_re.captures_iter(dev_block) {
-            devices.insert(caps[1].to_string(), caps[2].to_string());
+            let name = caps[1].to_string();
+            let code = caps[2].to_string();
+            if !devices.contains_key(&name) {
+                device_order.push(name.clone());
+            }
+            devices.insert(name, code);
         }
 
         let size_re = Regex::new(r#"\["([^"]+)"\]="(\d+) (\d+)""#).unwrap();
@@ -67,17 +75,19 @@ impl Catalog {
 
         let bld_re = Regex::new(r#"BUILDER_MAP\["([^"]+)"\]="([^"]+)""#).unwrap();
         let mut builders = HashMap::new();
+        let mut builder_order = Vec::new();
         for caps in bld_re.captures_iter(&text) {
             let parts: Vec<&str> = caps[1].split('|').collect();
             if parts.len() == 3 {
-                builders.insert(
-                    (
-                        parts[0].to_string(),
-                        parts[1].to_string(),
-                        parts[2].to_string(),
-                    ),
-                    format!("{}.sh", &caps[2]),
+                let key = (
+                    parts[0].to_string(),
+                    parts[1].to_string(),
+                    parts[2].to_string(),
                 );
+                if !builders.contains_key(&key) {
+                    builder_order.push(key.clone());
+                }
+                builders.insert(key, format!("{}.sh", &caps[2]));
             }
         }
 
@@ -90,9 +100,50 @@ impl Catalog {
         Ok(Self {
             root: root.to_path_buf(),
             devices,
+            device_order,
             region_sizes,
             builders,
+            builder_order,
         })
+    }
+
+    pub fn types(&self, device: &str) -> Vec<String> {
+        let Some(dev) = self.devices.get(device) else {
+            return Vec::new();
+        };
+        let mut seen = std::collections::HashSet::new();
+        let mut out = Vec::new();
+        for (t, d, _) in &self.builder_order {
+            if d == dev && seen.insert(t.clone()) {
+                out.push(t.clone());
+            }
+        }
+        out
+    }
+
+    pub fn regions(&self, device: &str, kind: &str) -> Vec<String> {
+        let Some(dev) = self.devices.get(device) else {
+            return Vec::new();
+        };
+        let mut available: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for (t, d, r) in &self.builder_order {
+            if t == kind && d == dev {
+                available.insert(r.clone());
+            }
+        }
+        let standard = ["GLO", "EU", "IN", "NA", "CN"];
+        let has_extra = available.iter().any(|r| !standard.contains(&r.as_str()));
+        if has_extra {
+            let mut sorted: Vec<String> = available.into_iter().collect();
+            sorted.sort();
+            sorted
+        } else {
+            standard
+                .iter()
+                .filter(|&&r| available.contains(r))
+                .map(|&r| r.to_string())
+                .collect()
+        }
     }
 
     pub fn super_size(&self, device_code: &str, region: &str) -> u64 {

@@ -70,10 +70,17 @@ def main():
             shutil.copy2(rust_worker, project / worker_name)
             if sys.platform != 'win32':
                 (project / worker_name).chmod(0o755)
-            subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onefile',
-                        '--windowed', '--exclude-module', 'PyQt6', '--exclude-module', 'PyQt5', '--exclude-module', 'PySide2', '--name', 'FlasherBuilder', '--distpath', str(project),
-                        '--workpath', str(temp / 'work'), '--specpath', str(temp),
-                        str(ROOT / 'flasher-builder.py')], cwd=ROOT, check=True)
+            gui_name = 'FlasherBuilder' + suffix
+            rust_gui = ROOT / 'tools/flasher-gui/target/release' / gui_name
+            if not rust_gui.is_file():
+                subprocess.run(
+                    ['cargo', 'build', '--release', '--manifest-path', str(ROOT / 'tools/flasher-gui/Cargo.toml')],
+                    cwd=ROOT,
+                    check=True,
+                )
+            shutil.copy2(rust_gui, project / gui_name)
+            if sys.platform != 'win32':
+                (project / gui_name).chmod(0o755)
             if sys.platform == 'win32':
                 destination = dist / 'FlasherBuilder-windows-x86_64.zip'
                 make_zip(project, destination)

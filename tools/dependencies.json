@@ -2,18 +2,18 @@
   {
     "platform": "linux",
     "path": "otaripper/otaripper",
-    "url": "https://github.com/syedinsaf/otaripper/releases/download/v3.5.0/otaripper-3.5.0-linux-static-x86_64.tar.gz",
+    "url": "https://github.com/syedinsaf/otaripper/releases/download/v3.7.0/otaripper-3.7.0-linux-static-x86_64.tar.gz",
     "member": "./otaripper",
-    "archive_sha256": "562602e84720bf1358cb04bdce65899385eca0ba302813181c47c8e8925387b8",
-    "sha256": "022823095f6d848b486e3b53722d44de01b7c45e82d1791e3ec6ff79612e8985"
+    "archive_sha256": "7704d6f07f33c60016d736665b41ec6742618169cb16221a6b5d10a308eed7ce",
+    "sha256": "0d7b35d464a9e1ac29f9bb9cf3e333e4a4f9ed870d227864b7aab7a12b9fd151"
   },
   {
     "platform": "windows",
     "path": "otaripper/otaripper.exe",
-    "url": "https://github.com/syedinsaf/otaripper/releases/download/v3.5.0/otaripper-3.5.0-windows-msvc-x86_64.zip",
+    "url": "https://github.com/syedinsaf/otaripper/releases/download/v3.7.0/otaripper-3.7.0-windows-msvc-x86_64.zip",
     "member": "otaripper.exe",
-    "archive_sha256": "fb29f33f80f5c89dcccf0104cf20a5bff3ac4041d5103813e770da6653645208",
-    "sha256": "63369143d6c14f20e3f15746646e8269673c3eecee4a4128185f8ee2659f0256"
+    "archive_sha256": "3fd9d6ec4fd974561485f62bd09c3e122d15a00c11991df04d9db173f23c7e90",
+    "sha256": "4a08eedc2ce0833738588bd16d819ec47d040272899dc92be2b15beaeb899971"
   },
   {
     "platform": "windows",

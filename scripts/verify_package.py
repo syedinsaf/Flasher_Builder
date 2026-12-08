@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
@@ -84,10 +85,14 @@ def main():
         image = root/'probe-images/TEST/CN_BLOAT/verification.img'
         if hashlib.sha256(image.read_bytes()).hexdigest() != asset['raw_sha256']:
             raise RuntimeError('Anonymous download checksum mismatch.')
+        deps = json.loads((project / 'tools/dependencies.json').read_text())
+        ota_dep = next((d for d in deps if d['path'].startswith('otaripper/')), None)
+        ota_match = re.search(r'/releases/download/v([^/]+)/', ota_dep['url']) if ota_dep else None
+        ota_version = ota_match.group(1) if ota_match else 'unknown'
         report = dict(platform=sys.platform, artifact=args.archive.name,
                       sha256=hashlib.sha256(args.archive.read_bytes()).hexdigest(),
                       native_worker=True, frozen_gui=True, pipeline_passed=True,
-                      wsl_required=False, otaripper_version='3.5.0', app_version=smoke['app_version'],
+                      wsl_required=False, otaripper_version=ota_version, app_version=smoke['app_version'],
                       bundled_aria2=True, aria2_version='1.37.0', download_pipeline_passed=True,
                       anonymous_bloat_download=True, remote_odm_streaming=True, documentation_in_app=True,
                       regional_super_sizes=True, multipart_bloat=True, regional_bloat=True, reconstructed_na=True,

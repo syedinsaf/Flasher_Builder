@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -21,12 +22,20 @@ from flasher_builder.native_pipeline import stage, image_size, pack_super
 
 class NativePipelineTests(unittest.TestCase):
     def test_pinned_tools_and_native_extractor_version(self):
-        for entry in json.loads((ROOT/'tools/dependencies.json').read_text()):
+        deps = json.loads((ROOT/'tools/dependencies.json').read_text())
+        otaripper_versions = set()
+        for entry in deps:
             path = ROOT/entry['path']
             if path.is_file(): self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), entry['sha256'])
+            if entry['path'].startswith('otaripper/'):
+                m = re.search(r'/releases/download/v(\d+\.\d+\.\d+)/', entry['url'])
+                self.assertIsNotNone(m, f"Unexpected otaripper URL: {entry['url']}")
+                otaripper_versions.add(m.group(1))
+        self.assertEqual(len(otaripper_versions), 1)
+        expected_version = otaripper_versions.pop()
         result = subprocess.run([str(tool(ROOT, 'otaripper')), '--version'], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('3.5.0', result.stdout)
+        self.assertIn(expected_version, result.stdout)
 
     def test_frozen_worker_is_native_on_both_systems(self):
         for platform, name in [('win32', 'FlasherBuilderWorker.exe'), ('linux', 'FlasherBuilderWorker')]:

@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -15,7 +16,7 @@ from flasher_builder.backend import ROOT
 META=ROOT/'flasher_scripts/X9U/cos/super/META-INF'
 REQUIRED=('boot','dtbo','init_boot','modem','recovery','vbmeta','vbmeta_system','vbmeta_vendor','vendor_boot')
 
-@unittest.skipUnless(os.name=='posix' and shutil.which('cc') and shutil.which('unzip'),'Host recovery sandbox needs POSIX, cc and unzip')
+@unittest.skipUnless(sys.platform=='linux' and shutil.which('cc') and shutil.which('unzip'),'Host recovery sandbox needs Linux (/proc/self/fd), cc and unzip')
 class RecoveryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

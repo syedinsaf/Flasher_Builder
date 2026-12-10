@@ -70,7 +70,7 @@ class NativePipelineTests(unittest.TestCase):
                     images = {p.relative_to(output).as_posix(): p.read_bytes() for p in output.rglob('*.img')}
                     self.assertTrue(images)
                     self.assertTrue(all(data == raw for data in images.values()))
-                    if os.name == 'posix':
+                    if sys.platform == 'linux':
                         env = os.environ | dict(DEV=dev, FTYPE=kind, REGION=region, BUILDER_SH=builder,
                             OUT_DIR=str(root/'actions'), GITHUB_WORKSPACE=str(assets), GITHUB_ENV=str(root/'env'),
                             BLOAT_SOURCE_DIR=str(source), BLOAT_REQUIRE_LOCAL='1', BLOAT_CACHE_DIR=str(root/'cache'))

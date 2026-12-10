@@ -168,7 +168,7 @@ class BuilderTests(unittest.TestCase):
             finally:
                 trigger.cancel()
 
-    @unittest.skipUnless(os.name == 'posix', 'Legacy Actions Bash helper')
+    @unittest.skipUnless(sys.platform == 'linux', 'Legacy Actions Bash helper')
     def test_failed_asset_download_aborts_staging(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

@@ -78,13 +78,14 @@ jobs:
           workdir=$(mktemp -d)
           tar -xf tools/aria2/sources/aria2-1.37.0.tar.xz -C "$workdir"
           cd "$workdir/aria2-1.37.0"
-          ./configure --with-appletls --with-libz --without-gnutls --without-openssl --without-libnettle --without-libgmp --without-libgcrypt --without-libcares --without-sqlite3 --without-libuv --without-libssh2 --without-libxml2 --without-libexpat --enable-libaria2=no
+          sdk=$(xcrun --show-sdk-path)
+          ./configure --with-appletls --with-libz --with-libxml2 --without-gnutls --without-openssl --without-libnettle --without-libgmp --without-libgcrypt --without-libcares --without-sqlite3 --without-libuv --without-libssh2 --without-libexpat --enable-libaria2=no LIBXML2_CFLAGS="-I${sdk}/usr/include/libxml2" LIBXML2_LIBS="-lxml2"
           make -j"$(sysctl -n hw.ncpu)"
           mkdir -p "$GITHUB_WORKSPACE/tools/aria2"
           cp src/aria2c "$GITHUB_WORKSPACE/tools/aria2/aria2c"
           chmod +x "$GITHUB_WORKSPACE/tools/aria2/aria2c"
           otool -L "$GITHUB_WORKSPACE/tools/aria2/aria2c"
-          "$GITHUB_WORKSPACE/tools/aria2/aria2c" --version
+          "$GITHUB_WORKSPACE/tools/aria2/aria2c" --follow-metalink=false --version
           rm -rf "$workdir"
       - name: Build native fastzip and worker binaries
         run: |

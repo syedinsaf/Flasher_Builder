@@ -40,7 +40,7 @@ jobs:
           - os: windows-2022
             platform: windows
             archive: FlasherBuilder-windows-x86_64.zip
-          - os: macos-14
+          - os: macos-latest
             platform: macos
             archive: FlasherBuilder-macos-arm64.tar.gz
     runs-on: ${{ matrix.os }}

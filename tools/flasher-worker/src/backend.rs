@@ -210,12 +210,15 @@ pub fn validate_ota(path: &Path) -> Result<(String, u64, HashMap<String, String>
 }
 
 pub fn check_environment(root: &Path, logger: &Logger) -> Result<()> {
+    let os = std::env::consts::OS;
     let arch = std::env::consts::ARCH;
-    let os_ok = matches!(std::env::consts::OS, "linux" | "windows")
-        && matches!(arch, "x86_64" | "amd64");
+    let os_ok = matches!(
+        (os, arch),
+        ("linux" | "windows", "x86_64" | "amd64") | ("macos", "aarch64" | "arm64")
+    );
     if !os_ok {
         return Err(WorkerError::msg(
-            "This package requires x86-64 Linux or Windows.",
+            "This package requires x86-64 Linux/Windows or Apple Silicon (arm64) macOS.",
         ));
     }
     if executable("aria2c", root).is_none() && executable("curl", root).is_none() {
@@ -235,7 +238,13 @@ pub fn check_environment(root: &Path, logger: &Logger) -> Result<()> {
             )));
         }
     }
-    let os_label = if cfg!(windows) { "Windows" } else { "Linux" };
+    let os_label = if cfg!(windows) {
+        "Windows"
+    } else if cfg!(target_os = "macos") {
+        "macOS"
+    } else {
+        "Linux"
+    };
     let arch_label = if cfg!(windows) { "AMD64" } else { arch };
     logger.println(&format!(
         "Backend: {os_label} {arch_label} • Rust native worker"

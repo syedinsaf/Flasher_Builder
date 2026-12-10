@@ -39,6 +39,6 @@ def fetch(platforms):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--platform', choices=['linux', 'windows', 'all'], default='all')
+    parser.add_argument('--platform', choices=['linux', 'windows', 'macos', 'all'], default='all')
     args = parser.parse_args()
     fetch(['linux', 'windows'] if args.platform == 'all' else [args.platform])

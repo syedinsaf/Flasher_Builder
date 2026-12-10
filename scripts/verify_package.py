@@ -28,9 +28,12 @@ def main():
         project = root / 'FlasherBuilder'
         exe = '.exe' if sys.platform == 'win32' else ''
         worker = project / ('FlasherBuilderWorker' + exe)
-        app = project / ('FlasherBuilder' + exe)
+        bundle_app = project / 'FlasherBuilder.app/Contents/MacOS/FlasherBuilder'
+        app = bundle_app if sys.platform == 'darwin' and bundle_app.is_file() else project / ('FlasherBuilder' + exe)
         aria = project / 'tools/aria2' / ('aria2c' + exe)
         environment = os.environ | {'QT_QPA_PLATFORM': 'offscreen', 'PYTHONUTF8': '1'}
+        if sys.platform == 'darwin' and not environment.get('QT_QPA_FONTDIR'):
+            environment['QT_QPA_FONTDIR'] = '/System/Library/Fonts'
         environment.pop('PYTHONPATH', None); environment.pop('PYTHONHOME', None)
         if sys.platform == 'win32':
             # Prove the frozen app works without runner Python, Git Bash, or WSL on PATH.

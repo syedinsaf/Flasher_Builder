@@ -775,7 +775,8 @@ class App(QMainWindow):
         layout.addWidget(label('Build environment', 'cardTitle'))
         layout.addWidget(label('Check the local tools before starting a firmware build.', 'muted'))
         details = QGridLayout(); details.setVerticalSpacing(22); details.setColumnStretch(1, 1)
-        for row, (title, value) in enumerate((('APP VERSION', __version__), ('BUILD BACKEND', 'Native Windows' if sys.platform == 'win32' else 'Native Linux'), ('ARCHITECTURE', platform.machine()), ('BUILD TOOLS', 'otaripper  /  lpmake  /  avbtool  /  fastzip  /  aria2c'), ('WORKFLOW CATALOG', f'{len(self.catalog.builders)} supported device, flasher and region combinations'))):
+        backend_label = {'win32': 'Native Windows', 'darwin': 'Native macOS'}.get(sys.platform, 'Native Linux')
+        for row, (title, value) in enumerate((('APP VERSION', __version__), ('BUILD BACKEND', backend_label), ('ARCHITECTURE', platform.machine()), ('BUILD TOOLS', 'otaripper  /  lpmake  /  avbtool  /  fastzip  /  aria2c'), ('WORKFLOW CATALOG', f'{len(self.catalog.builders)} supported device, flasher and region combinations'))):
             details.addWidget(label(title, 'fieldLabel'), row, 0)
             details.addWidget(label(value, 'summaryValue', True), row, 1)
         layout.addLayout(details)
@@ -1062,8 +1063,9 @@ class App(QMainWindow):
     def update_package_summary(self, values):
         self.summary_device.setText(values['device'].replace('Oneplus', 'OnePlus'))
         self.summary_kind.setText(values['kind'])
+        backend_label = {'win32': 'Native Windows', 'darwin': 'Native macOS'}.get(sys.platform, 'Native Linux')
         for key, value in dict(os='ColorOS' if coloros(self.catalog.devices[values['device']], values['region']) else 'OxygenOS', region='Global' if values['region'] == 'GLO' else values['region'],
-                               format='ZIP + SHA-256' if values.get('zip_output', True) else 'Flasher folder', engine='Native Windows' if sys.platform == 'win32' else 'Native Linux').items():
+                               format='ZIP + SHA-256' if values.get('zip_output', True) else 'Flasher folder', engine=backend_label).items():
             self.summary_values[key].setText(value)
         try:
             p = Path(values['output']).expanduser().resolve()
@@ -1688,7 +1690,8 @@ def main():
     application.setApplicationVersion(__version__)
     application.setStyle('Fusion')
     application.setStyleSheet(STYLE)
-    font = QFont('Inter' if 'Inter' in QFontDatabase.families() else 'Segoe UI' if sys.platform == 'win32' else 'DejaVu Sans', 10)
+    fallback_font = 'Segoe UI' if sys.platform == 'win32' else 'Helvetica Neue' if sys.platform == 'darwin' else 'DejaVu Sans'
+    font = QFont('Inter' if 'Inter' in QFontDatabase.families() else fallback_font, 10)
     application.setFont(font)
     try:
         window = App(); window.show()

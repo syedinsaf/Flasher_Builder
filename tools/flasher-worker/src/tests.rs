@@ -223,6 +223,10 @@ fn updates_selects_newest_valid_release() {
     let res = select_update(&payload, "1.0.15", "win32").unwrap().unwrap();
     assert_eq!(res.version, "v1.0.16");
     assert!(res.url.contains("syedinsaf/Flasher_Builder"));
+    assert_eq!(
+        crate::updates::asset_for_platform("darwin"),
+        Some("FlasherBuilder-macos-arm64.tar.gz")
+    );
 }
 
 #[test]

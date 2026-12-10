@@ -29,16 +29,16 @@ if __package__:
     from scripts.http_download import DownloadError, download_url, executable, redact_output
     from .remote_zip import ota_metadata, RangeError
     from .device_layout import template_subtree, image_folder
-    from .host import tool, helper_command, configure_path
+    from .host import tool, helper_command, configure_path, project_root
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     import ota_catalog
     from scripts.http_download import DownloadError, download_url, executable, redact_output
     from remote_zip import ota_metadata, RangeError
     from device_layout import template_subtree, image_folder
-    from host import tool, helper_command, configure_path
+    from host import tool, helper_command, configure_path, project_root
 
-ROOT = Path(sys.executable).resolve().parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent.parent
+ROOT = project_root(__file__)
 GIB = 1024 ** 3
 X9U_ABL_SHA256 = '4ad7f1db0c92f0a358e28bf18170a20533011299827d8d9a25cffd2218f1415d'
 
@@ -249,15 +249,21 @@ class Worker:
 
 
 def check_environment(root=ROOT):
-    if sys.platform not in ('linux', 'win32') or platform.machine().lower() not in ('x86_64', 'amd64'):
-        raise BuildError('This package requires x86-64 Linux or Windows.')
+    machine = platform.machine().lower()
+    supported = (
+        (sys.platform in ('linux', 'win32') and machine in ('x86_64', 'amd64'))
+        or (sys.platform == 'darwin' and machine in ('arm64', 'aarch64'))
+    )
+    if not supported:
+        raise BuildError('This package requires x86-64 Linux/Windows or Apple Silicon (arm64) macOS.')
     configure_path(root)
     if not executable('aria2c', root) and not executable('curl', root):
         raise BuildError('Download tools missing. Keep bundled aria2c beside the app or install curl.')
     for rel in (tool(root, 'otaripper'), tool(root, 'lpmake'), Path(root) / 'build_tools_assets/avbtool.py'):
         if not Path(rel).is_file():
             raise BuildError(f'Missing project asset: {rel}. Keep the full project beside the launcher.')
-    print(f'Backend: {platform.system()} {platform.machine()} • Python {platform.python_version()}', flush=True)
+    os_name = {'win32': 'Windows', 'darwin': 'macOS'}.get(sys.platform, 'Linux')
+    print(f'Backend: {os_name} {platform.machine()} • Python {platform.python_version()}', flush=True)
     print('Required tools and bundled binaries found.', flush=True)
     print('Downloads: aria2c (8 connections), with curl fallback.', flush=True)
     print(f'Free space in project: {shutil.disk_usage(root).free / GIB:.1f} GiB', flush=True)

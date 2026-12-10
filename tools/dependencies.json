@@ -16,6 +16,22 @@
     "sha256": "4a08eedc2ce0833738588bd16d819ec47d040272899dc92be2b15beaeb899971"
   },
   {
+    "platform": "macos",
+    "path": "otaripper/otaripper",
+    "url": "https://github.com/syedinsaf/otaripper/releases/download/v3.7.0/otaripper-3.7.0-macos-arm64.tar.gz",
+    "member": "./otaripper",
+    "archive_sha256": "70fe2a9d1b933ddcfa49867b094d4c36b1ef6e65271832bfefcd70cc7688acd7",
+    "sha256": "46e88af65de7da95ce3f0c6601ece2edafa7e2a57aef8c851ea94a20155a94d9"
+  },
+  {
+    "platform": "macos",
+    "path": "lpmake/lpmake",
+    "url": "https://github.com/meator/android-tools-static/releases/download/36.0.1/android-tools-static-macos-standardlayout-extra-universal2.tar.gz",
+    "member": "android-tools-static/lpmake",
+    "archive_sha256": "9a0400e9c76002423f02363696eb2736b77665d0657f12477f14deafbe9c8269",
+    "sha256": "1e8c0216f53e648b0075b0776a7a7345a5ea644408d4fa0c4f8c611c67c8abb2"
+  },
+  {
     "platform": "windows",
     "path": "lpmake/lpmake.exe",
     "url": "https://raw.githubusercontent.com/ColdWindScholar/MIO-KITCHEN-SOURCE/8a750226c75e30900f031e1aeae3317c06011371/bin/Windows/AMD64/lpmake.exe",
@@ -38,6 +54,14 @@
     "member": "bin/gh.exe",
     "archive_sha256": "98d0cfa794721665d7973dd728c78aff7bd836d58f10f6d7a03568eccb0a22e0",
     "sha256": "d303d8ac3f5e9438bf7c977b64dd6425513eae46218f8881d30694f28c1d0dfd"
+  },
+  {
+    "platform": "macos",
+    "path": "tools/github/gh",
+    "url": "https://github.com/cli/cli/releases/download/v2.103.3/gh_2.103.3_macOS_arm64.zip",
+    "member": "gh_2.103.3_macOS_arm64/bin/gh",
+    "archive_sha256": "d700207eae9ae98fe2b89535c2c087c07823d4628c56364695a5a07ef311c062",
+    "sha256": "5f8d7527e2bdf584249b030cdd1550c91d75e8afb40aa3c11573d416817a1260"
   },
   {
     "platform": "windows",

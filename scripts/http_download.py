@@ -13,7 +13,16 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit, urlunsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-ROOT = Path(sys.executable).resolve().parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent.parent
+def _default_root():
+    if not getattr(sys, 'frozen', False):
+        return Path(__file__).resolve().parent.parent
+    exe = Path(sys.executable).resolve()
+    if sys.platform == 'darwin' and exe.parent.name == 'MacOS' and exe.parent.parent.name == 'Contents':
+        return exe.parents[3]
+    return exe.parent
+
+
+ROOT = _default_root()
 
 
 class DownloadError(Exception):

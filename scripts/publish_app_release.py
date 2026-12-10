@@ -81,7 +81,11 @@ def main():
         return
     if args.directory is None: raise ValueError('Release directory missing')
     directory = args.directory.resolve()
-    for platform, artifact in [('linux', 'FlasherBuilder-linux-x86_64.tar.gz'), ('windows', 'FlasherBuilder-windows-x86_64.zip')]:
+    for platform, artifact in [
+        ('linux', 'FlasherBuilder-linux-x86_64.tar.gz'),
+        ('windows', 'FlasherBuilder-windows-x86_64.zip'),
+        ('macos', 'FlasherBuilder-macos-arm64.tar.gz'),
+    ]:
         report = json.loads((directory / f'validation-{platform}.json').read_text())
         if not all(report.get(k) is True for k in ('native_worker', 'frozen_gui', 'pipeline_passed')) or report.get('wsl_required') is not False:
             raise ValueError('Native package verification failed: ' + platform)
@@ -91,7 +95,7 @@ def main():
             raise ValueError('Packaged X9U hybrid/ABL verification failed: ' + platform)
         if not all(report.get(k) is True for k in ('regional_super_sizes','multipart_bloat','regional_bloat','reconstructed_na')):
             raise ValueError('Packaged regional-size/multipart verification failed: ' + platform)
-        if report.get('app_version') != args.tag.removeprefix('v'):
+        if report.get('app_version') != args.tag.removeprefix('v').split('-', 1)[0]:
             raise ValueError('Packaged app version does not match release tag: ' + platform)
         if not all(report.get(k) is True for k in ('bundled_aria2','download_pipeline_passed','anonymous_bloat_download','remote_odm_streaming')):
             raise ValueError('Packaged download verification failed: ' + platform)
@@ -104,18 +108,29 @@ def main():
     checksums = directory / 'SHA256SUMS'
     checksums.write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in files), encoding='utf-8')
     files.append(checksums)
-    notes = '''- Added standalone Rust `fastzip` (0.1.0) parallel ZIP64 packer (`rayon` + `zlib-rs`) for multi-gigabyte flasher ZIP creation and SHA-256 verification, with automatic Python `zipfile` fallback.
+    is_prerelease = '-' in args.tag
+    if is_prerelease:
+        notes = f'''**Experimental macOS ARM64 / Desktop preview ({args.tag})**
+
+- Adds native Apple Silicon (`macos-arm64`) support: Rust `FlasherBuilderWorker` + `fastzip`, `otaripper` 3.7.0 (`macos-arm64`), `lpmake` (`meator/android-tools-static` 36.0.1 universal2), AppleTLS `aria2c` 1.37.0, and PySide6 GUI.
+- Includes Linux x86-64 and Windows x86-64 packages with validation receipts and SHA256SUMS.
+- Maintained by Syed Insaf, forked from Flasher Builder by Jonas Salo (`koaaN/Flasher_Builder`).
+'''
+    else:
+        notes = '''- Added native Apple Silicon (`macos-arm64`) desktop package alongside Linux x86-64 and Windows x86-64.
+- Added standalone Rust `fastzip` (0.1.0) parallel ZIP64 packer (`rayon` + `zlib-rs`) for multi-gigabyte flasher ZIP creation and SHA-256 verification, with automatic Python `zipfile` fallback.
 - Switched in-app update checks to `syedinsaf/Flasher_Builder` while retaining upstream `koaaN/Flasher_Builder` bloat asset compatibility.
 - Maintained by Syed Insaf, forked from Flasher Builder by Jonas Salo (`koaaN/Flasher_Builder`).
 
-Linux and Windows packages include validation receipts and SHA256SUMS. Extract the entire platform archive and run FlasherBuilder (Linux) or FlasherBuilder.exe (Windows).
+Linux, Windows and macOS packages include validation receipts and SHA256SUMS. Extract the entire platform archive and run FlasherBuilder (Linux), FlasherBuilder.exe (Windows), or FlasherBuilder.app (macOS).
 '''
     release = find_release(args.tag)
     if release is None or not release.get('draft'): raise ValueError('Expected an unpublished draft release.')
     upload_files(release, [checksums])
     with tempfile.TemporaryDirectory() as tmp:
         payload = Path(tmp) / 'release.json'
-        payload.write_text(json.dumps(dict(draft=False, make_latest='true', body=notes,
+        payload.write_text(json.dumps(dict(draft=False, prerelease=is_prerelease,
+            make_latest='false' if is_prerelease else 'true', body=notes,
             tag_name=args.tag, name='Flasher Builder ' + args.tag, target_commitish=args.commit)), encoding='utf-8')
         subprocess.run(['gh', 'api', '--method', 'PATCH', f'repos/{REPOSITORY}/releases/' + str(release['id']),
                         '--input', str(payload)], check=True)

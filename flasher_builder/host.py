@@ -4,6 +4,15 @@ import os
 import sys
 
 
+def project_root(module_file=__file__):
+    if not getattr(sys, 'frozen', False):
+        return Path(module_file).resolve().parent.parent
+    exe = Path(sys.executable).resolve()
+    if sys.platform == 'darwin' and exe.parent.name == 'MacOS' and exe.parent.parent.name == 'Contents':
+        return exe.parents[3]
+    return exe.parent
+
+
 def tool(root, name):
     return Path(root) / name / (name + ('.exe' if sys.platform == 'win32' else ''))
 

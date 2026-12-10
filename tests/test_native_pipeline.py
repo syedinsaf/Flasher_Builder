@@ -23,8 +23,11 @@ from flasher_builder.native_pipeline import stage, image_size, pack_super
 class NativePipelineTests(unittest.TestCase):
     def test_pinned_tools_and_native_extractor_version(self):
         deps = json.loads((ROOT/'tools/dependencies.json').read_text())
+        host_platform = {'win32': 'windows', 'darwin': 'macos'}.get(sys.platform, 'linux')
         otaripper_versions = set()
         for entry in deps:
+            if entry['platform'] not in ('all', host_platform) and not (host_platform == 'windows' and entry['platform'] == 'linux'):
+                continue
             path = ROOT/entry['path']
             if path.is_file(): self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), entry['sha256'])
             if entry['path'].startswith('otaripper/'):
@@ -38,7 +41,7 @@ class NativePipelineTests(unittest.TestCase):
         self.assertIn(expected_version, result.stdout)
 
     def test_frozen_worker_is_native_on_both_systems(self):
-        for platform, name in [('win32', 'FlasherBuilderWorker.exe'), ('linux', 'FlasherBuilderWorker')]:
+        for platform, name in [('win32', 'FlasherBuilderWorker.exe'), ('linux', 'FlasherBuilderWorker'), ('darwin', 'FlasherBuilderWorker')]:
             with patch('flasher_builder.host.sys.platform', platform), patch('flasher_builder.host.sys.frozen', True, create=True):
                 command = worker_command(ROOT)
             self.assertEqual(command, [str(ROOT / name)])

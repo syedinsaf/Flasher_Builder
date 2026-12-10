@@ -5,7 +5,8 @@ force. No GitHub credentials are included in a package.
 
 - **otaripper 3.7.0**, by syedinsaf and contributors, Apache-2.0.
   https://github.com/syedinsaf/otaripper/releases/tag/v3.7.0
-  Linux uses the static musl x86-64 build; Windows uses the MSVC x86-64 build.
+  Linux uses the static musl x86-64 build; Windows uses the MSVC x86-64 build;
+  macOS uses the native Apple Silicon (arm64) build.
   The full executable supports local extraction and selective remote HTTP streaming.
   License: `otaripper/LICENSE`.
 - **fastzip 0.1.0**, by Syed Insaf, Apache-2.0.
@@ -16,6 +17,8 @@ force. No GitHub credentials are included in a package.
   The existing Linux executable is retained. Windows uses the x86-64 build from
   MIO-KITCHEN at commit `8a750226c75e30900f031e1aeae3317c06011371`:
   https://github.com/ColdWindScholar/MIO-KITCHEN-SOURCE/tree/8a750226c75e30900f031e1aeae3317c06011371/bin/Windows/AMD64
+  macOS uses the universal2 (arm64 + x86-64) build from `meator/android-tools-static` 36.0.1:
+  https://github.com/meator/android-tools-static/releases/tag/36.0.1
   License: `lpmake/LICENSE`.
 - **Cygwin runtime 3.5.3**, Cygwin contributors, LGPL-3.0-or-later with the Cygwin
   linking exception. Only `cygwin1.dll` is included beside Windows lpmake; no

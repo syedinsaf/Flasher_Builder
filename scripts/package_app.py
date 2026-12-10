@@ -77,6 +77,10 @@ def main():
             if sys.platform == 'win32':
                 destination = dist / 'FlasherBuilder-windows-x86_64.zip'
                 make_zip(project, destination)
+            elif sys.platform == 'darwin':
+                destination = dist / f'FlasherBuilder-macos-{platform.machine()}.tar.gz'
+                with tarfile.open(destination, 'w:gz', compresslevel=3) as archive:
+                    archive.add(project, arcname='FlasherBuilder')
             else:
                 destination = dist / f'FlasherBuilder-linux-{platform.machine()}.tar.gz'
                 with tarfile.open(destination, 'w:gz', compresslevel=3) as archive:

@@ -48,6 +48,7 @@ pub fn asset_for_platform(platform: &str) -> Option<&'static str> {
     match platform {
         "linux" => Some("FlasherBuilder-linux-x86_64.tar.gz"),
         "win32" | "windows" => Some("FlasherBuilder-windows-x86_64.zip"),
+        "darwin" | "macos" => Some("FlasherBuilder-macos-arm64.tar.gz"),
         _ => None,
     }
 }
@@ -93,7 +94,13 @@ pub fn select_update(raw_json: &[u8], current: &str, platform: &str) -> Result<O
 }
 
 pub fn check_for_updates(root: &Path, current: &str) -> Result<Option<UpdateInfo>> {
-    let platform = if cfg!(windows) { "win32" } else { "linux" };
+    let platform = if cfg!(windows) {
+        "win32"
+    } else if cfg!(target_os = "macos") {
+        "darwin"
+    } else {
+        "linux"
+    };
     let api_url = format!("https://api.github.com/repos/{REPOSITORY}/releases?per_page=100");
     let agent = build_agent(true, 20);
     let raw = match agent
